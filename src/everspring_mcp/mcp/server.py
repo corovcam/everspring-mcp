@@ -54,9 +54,13 @@ SEARCH_TOOL_SCHEMA: dict[str, Any] = {
             "type": ["string", "null"],
             "description": "Optional module filter (e.g., spring-boot).",
         },
+        "submodule": {
+            "type": ["string", "null"],
+            "description": "Optional submodule filter (e.g., neo4j for module spring-data).",
+        },
         "version_major": {
             "type": ["integer", "null"],
-            "description": "Optional major version filter (e.g., 4).",
+            "description": "Optional major version filter for Spring Boot (e.g., 4 for Spring Boot 4.x).",
             "minimum": 1,
         },
     },
@@ -74,6 +78,7 @@ class SearchToolArgs(BaseModel):
     top_k: int = Field(default=3, ge=1, le=10)
     module: str | None = None
     version_major: int | None = Field(default=None, ge=1)
+    submodule: str | None = None
 
 
 @dataclass
@@ -300,6 +305,7 @@ class MCPServer:
                         ],
                         context={
                             "requested_module": params.module,
+                            "requested_submodule": params.submodule,
                             "available_modules": available_modules,
                             "available_versions_by_module": {
                                 m.name: m.versions for m in status.modules
@@ -307,12 +313,37 @@ class MCPServer:
                         },
                     )
                 )
+            # Validate submodule if provided
+            if params.submodule and params.module:
+                module_info = next(
+                    (m for m in status.modules if m.name == params.module), None
+                )
+                if module_info and params.submodule not in module_info.submodules:
+                    return self._error_result(
+                        StructuredErrorResponse(
+                            error_type="invalid_submodule",
+                            message=(
+                                f"Submodule '{params.submodule}' is not available under module '{params.module}'."
+                            ),
+                            resolution_hints=[
+                                "Use one of the available submodules from context.available_submodules.",
+                                "Run sync/index to refresh local data if the submodule should exist.",
+                                "Retry without submodule filter to inspect broader results.",
+                            ],
+                            context={
+                                "requested_module": params.module,
+                                "requested_submodule": params.submodule,
+                                "available_submodules": module_info.submodules,
+                            },
+                        )
+                    )
 
             search_params = SearchParameters(
                 query=params.query,
                 top_k=params.top_k,
                 module=params.module,
                 version=params.version_major,
+                submodule=params.submodule,
             )
             response = await self._tool.search(search_params)
 
@@ -322,13 +353,14 @@ class MCPServer:
                         error_type="search_error",
                         message=response.message,
                         resolution_hints=[
-                            "Check module/version filters for typos or unsupported values.",
+                            "Check module/submodule/version filters for typos or unsupported values.",
                             "Run local sync/index flows to refresh retrieval data.",
                             "Retry with a broader query and fewer filters.",
                         ],
                         context={
                             "query": params.query,
                             "module": params.module,
+                            "submodule": params.submodule,
                             "version_major": params.version_major,
                         },
                     )
@@ -338,7 +370,7 @@ class MCPServer:
                 PromptBuilder()
                 .add_system_prompt(f"Status: {response.message}")
                 .add_user_query(params.query)
-                .add_filters(module=params.module, version=params.version_major)
+                .add_filters(module=params.module, submodule=params.submodule, version=params.version_major)
                 .add_retrieved_context(response.results)
             )
 

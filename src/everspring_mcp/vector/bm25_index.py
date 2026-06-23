@@ -125,6 +125,7 @@ class BM25Index:
         query: str,
         top_k: int = 10,
         module: str | None = None,
+        submodule: str | None = None,
         version_major: int | None = None,
     ) -> list[BM25SearchResult]:
         """Search index with BM25 scoring.
@@ -133,6 +134,7 @@ class BM25Index:
             query: Search query text
             top_k: Number of results to return
             module: Optional module filter
+            submodule: Optional submodule filter
             version_major: Optional major version filter
 
         Returns:
@@ -154,6 +156,8 @@ class BM25Index:
         # Apply filters
         if module:
             scored = [(d, s, m) for d, s, m in scored if m.get("module") == module]
+        if submodule:
+            scored = [(d, s, m) for d, s, m in scored if m.get("submodule") == submodule]
         if version_major is not None:
             scored = [
                 (d, s, m)

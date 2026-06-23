@@ -67,6 +67,7 @@ class HybridRetriever:
         query: str,
         top_k: int = 3,
         module: str | None = None,
+        submodule: str | None = None,
         version_major: int | None = None,
         fetch_k: int = 20,
         deduplicate_urls: bool = True,
@@ -77,6 +78,7 @@ class HybridRetriever:
             query: Search query text
             top_k: Number of final results to return
             module: Optional module filter
+            submodule: Optional submodule filter
             version_major: Optional major version filter
             fetch_k: Number of candidates to fetch from each retriever
             deduplicate_urls: If True, return only best chunk per URL
@@ -85,7 +87,7 @@ class HybridRetriever:
             List of SearchResult sorted by RRF score (descending)
         """
         # Build filter for ChromaDB
-        where = self._build_where_filter(module, version_major)
+        where = self._build_where_filter(module, submodule, version_major)
 
         if self._use_native_main_retrieval:
             # Native BGE-M3 Hybrid Retrieval Path
@@ -100,7 +102,7 @@ class HybridRetriever:
 
         # Fallback BM25 Hybrid Path (Slim/XSlim)
         logger.debug(
-            f"Searching query='{query[:50]}...' top_k={top_k} module={module} version={version_major}"
+            f"Searching query='{query[:50]}...' top_k={top_k} module={module} version={version_major} submodule={submodule}"
         )
         dense_task = self._dense_search(query, fetch_k, where)
         sparse_task = asyncio.to_thread(
@@ -108,6 +110,7 @@ class HybridRetriever:
             query,
             fetch_k,
             module,
+            submodule,
             version_major,
         )
 
@@ -388,6 +391,7 @@ class HybridRetriever:
     @staticmethod
     def _build_where_filter(
         module: str | None,
+        submodule: str | None,
         version_major: int | None,
     ) -> dict[str, Any] | None:
         """Build ChromaDB where filter from parameters."""
@@ -395,6 +399,8 @@ class HybridRetriever:
 
         if module:
             conditions.append({"module": {"$eq": module}})
+        if submodule:
+            conditions.append({"submodule": {"$eq": submodule}})
         if version_major is not None:
             conditions.append({"version_major": {"$eq": version_major}})
 

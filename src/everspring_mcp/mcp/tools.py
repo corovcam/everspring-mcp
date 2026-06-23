@@ -212,6 +212,7 @@ class SpringDocsTool:
                 top_k=fetch_k,
                 module=params.module,
                 version_major=params.version,
+                submodule=params.submodule,
                 fetch_k=fetch_k,
                 deduplicate_urls=True,
             )
