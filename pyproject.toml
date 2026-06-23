@@ -8,7 +8,7 @@ version = "0.1.1"
 description = "MCP server providing LLMs with real-time Spring documentation"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.12, <3.15"
+requires-python = ">=3.12, <3.13"
 authors = [{ name = "Alper Karaca" }]
 keywords = ["mcp", "spring", "documentation", "rag", "llm"]
 classifiers = [
@@ -89,26 +89,26 @@ dev = [
 #   so torch will be sourced from the cu128 index without modifying this file.
 # ──────────────────────────────────────────────────────────────────────────────
 
-[tool.uv.sources]
-torch = [
-    # Linux — AMD's tested ROCm 7.2 wheel (torch 2.9.1)
-    { url = "https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2/torch-2.9.1%2Brocm7.2.0.lw.git7e1940d4-cp312-cp312-linux_x86_64.whl", marker = "sys_platform == 'linux'" },
-]
+# [tool.uv.sources]
+# torch = [
+#     # Linux — AMD's tested ROCm 7.2 wheel (torch 2.9.1)
+#     { url = "https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2/torch-2.9.1%2Brocm7.2.0.lw.git7e1940d4-cp312-cp312-linux_x86_64.whl", marker = "sys_platform == 'linux'" },
+# ]
 
-[tool.uv]
-conflicts = [
-  [
-    { extra = "rocm" },
-    { extra = "cu128" },
-  ]
-]
-override-dependencies = [
-    # torch 2.9.1+rocm7.2 depends on triton==3.5.1+rocm7.2.0.gita272dfa8.
-    # This version has a local identifier (+rocm...) so it does not exist on
-    # PyPI. tool.uv.sources does not apply to transitive deps, so we force
-    # the AMD wheel for ALL triton consumers in the entire dependency tree.
-    "triton @ https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2/triton-3.5.1%2Brocm7.2.0.gita272dfa8-cp312-cp312-linux_x86_64.whl ; sys_platform == 'linux' and platform_machine == 'x86_64'",
-]
+# [tool.uv]
+# conflicts = [
+#   [
+#     { extra = "rocm" },
+#     { extra = "cu128" },
+#   ]
+# ]
+# override-dependencies = [
+#     # torch 2.9.1+rocm7.2 depends on triton==3.5.1+rocm7.2.0.gita272dfa8.
+#     # This version has a local identifier (+rocm...) so it does not exist on
+#     # PyPI. tool.uv.sources does not apply to transitive deps, so we force
+#     # the AMD wheel for ALL triton consumers in the entire dependency tree.
+#     "triton @ https://repo.radeon.com/rocm/manylinux/rocm-rel-7.2/triton-3.5.1%2Brocm7.2.0.gita272dfa8-cp312-cp312-linux_x86_64.whl ; sys_platform == 'linux' and platform_machine == 'x86_64'",
+# ]
 
 [project.scripts]
 everspring-mcp = "everspring_mcp.mcp.server:run_server"

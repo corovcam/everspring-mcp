@@ -6,7 +6,7 @@
 # - Resolves dependencies from uv.lock in frozen mode.
 # - Installs runtime dependencies into /app/.venv only.
 ##
-FROM python:3.11-slim-bookworm AS builder
+FROM python:3.12-slim-bookworm AS builder
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -22,7 +22,7 @@ COPY pyproject.toml uv.lock README.md /app/
 
 # Create venv and install locked, prod-only dependencies.
 RUN uv venv /app/.venv \
-    && uv sync --frozen --no-dev --no-install-project
+    && UV_NO_SOURCES=true uv sync --no-dev --no-install-project
 
 # Source code is copied separately so dependency layers remain cacheable.
 COPY src /app/src
@@ -33,7 +33,7 @@ COPY src /app/src
 # - No uv/build toolchain copied from builder.
 # - Runs as non-root user for defense in depth.
 ##
-FROM python:3.11-slim-bookworm AS runner
+FROM python:3.12-slim-bookworm AS runner
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -50,13 +50,15 @@ RUN groupadd --gid 1000 everspring \
 COPY --from=builder /app/.venv /app/.venv
 COPY --from=builder /app/src /app/src
 
-RUN if [ -x "/app/.venv/bin/playwright" ]; then \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libgomp1 \
+    && if [ -x "/app/.venv/bin/playwright" ]; then \
         /app/.venv/bin/playwright install chromium && \
         /app/.venv/bin/playwright install-deps chromium && \
         rm -rf /root/.cache/ms-playwright/firefox-* && \
-        rm -rf /root/.cache/ms-playwright/webkit-* && \
-        rm -rf /var/lib/apt/lists/*; \
-    fi
+        rm -rf /root/.cache/ms-playwright/webkit-*; \
+    fi \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN chown -R 1000:1000 /app /home/everspring
 
