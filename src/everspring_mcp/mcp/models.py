@@ -36,7 +36,7 @@ class SearchParameters(BaseModel):
         default=None,
         ge=1,
         le=20,
-        description="Major version number to filter results (e.g., 4 for Spring Boot 4.x)",
+        description="Major version number to filter results (e.g., 4 for Spring Boot 4.x, or 5 for Spring Data MongoDB 5.x)",
     )
     submodule: str | None = Field(
         default=None,

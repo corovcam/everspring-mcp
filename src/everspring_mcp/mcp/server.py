@@ -52,15 +52,15 @@ SEARCH_TOOL_SCHEMA: dict[str, Any] = {
         },
         "module": {
             "type": ["string", "null"],
-            "description": "Optional module filter (e.g., spring-boot).",
+            "description": "Optional module filter (e.g., spring-boot, spring-data).",
         },
         "submodule": {
             "type": ["string", "null"],
-            "description": "Optional submodule filter (e.g., neo4j for module spring-data).",
+            "description": "Optional submodule filter (e.g., mongodb for module spring-data, neo4j for module spring-data).",
         },
         "version_major": {
             "type": ["integer", "null"],
-            "description": "Optional major version filter for Spring Boot (e.g., 4 for Spring Boot 4.x).",
+            "description": "Optional major version filter for any module/submodule (e.g., 4 for Spring Boot 4.x, 5 for Spring Data MongoDB 5.x).",
             "minimum": 1,
         },
     },
